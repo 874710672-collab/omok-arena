@@ -19,26 +19,53 @@ export class BoardRenderer {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     if (window.ResizeObserver) {
-      new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
+      // 只监听卡片容器；画布尺寸由 resize() 自己写入，不监听画布避免反馈回环
+      const wrapEl = canvas.closest('.board-wrap') || canvas.parentElement;
+      let raf = 0;
+      new ResizeObserver(() => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; this.resize(); }); }).observe(wrapEl);
     }
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
   }
 
   resize() {
     const parent = this.canvas.parentElement;
-    const rect = parent.getBoundingClientRect();
-    // 画布是正方形的：宽度受容器限制；高度受视口限制（iPad 横屏时不能超出屏幕）
-    const bw = rect.width || 320;
-    const bh = rect.height || (bw + 40);
-    const availH = Math.max(260, window.innerHeight - (this.opts.heightReserve || 250));
-    const cssSize = Math.max(220, Math.floor(Math.min(bw, bh, availH)));
+    const wrap = this.canvas.closest('.board-wrap') || parent;
+    const wr = wrap.getBoundingClientRect();
+    const wcs = getComputedStyle(wrap);
+    const padX = (parseFloat(wcs.paddingLeft) || 0) + (parseFloat(wcs.paddingRight) || 0) + (parseFloat(wcs.borderLeftWidth) || 0) + (parseFloat(wcs.borderRightWidth) || 0);
+    const padY = (parseFloat(wcs.paddingTop) || 0) + (parseFloat(wcs.paddingBottom) || 0) + (parseFloat(wcs.borderTopWidth) || 0) + (parseFloat(wcs.borderBottomWidth) || 0);
+    const statusEl = wrap.querySelector('.status');
+    const statusCS = statusEl ? getComputedStyle(statusEl) : null;
+    // 横屏时状态行改成绝对定位浮层，不占高度
+    const statusH = (statusEl && statusCS.position !== 'absolute') ? statusEl.getBoundingClientRect().height + (parseFloat(statusCS.marginBottom) || 0) : 0;
+    // 可用宽度：卡片内宽（或容器宽）。取容器宽度——它由 CSS grid 决定，不随画布变化
+    // 可用宽度：卡片内宽（而不是 .board-container 的宽度——后者会被 canvus 自身撑住/锁死）
+    const availW = wr.width - padX;
+    // 竖屏（W <= H）：卡片是块级元素且宽度 auto，但卡片宽会被画布宽撑住；用页面可用宽度作为上限
+    const pageW = Math.min(document.documentElement.clientWidth, window.innerWidth || document.documentElement.clientWidth) - 24;
+    // 可用高度：卡片内高 - 状态行；卡片本身按视口撑开（横屏/桌面）
+    let availH = wr.height - padY - statusH;
+    const W = document.documentElement.clientWidth, H = window.innerHeight || document.documentElement.clientHeight;
+    let limitW = availW;
+    if (W <= H) {
+      // 竖屏（手机）：卡片是 auto 高度，按视口剩余来算；宽度按页面宽度 - 卡片左右 padding
+      const top = wrap.getBoundingClientRect().top;
+      availH = Math.max(240, H - top - 160);
+      limitW = pageW - padX;
+    }
+    // 横屏时棋盘可以比卡片内宽略大（卡片 max-width 已由 CSS 限制在高度附近）
+    const cssSize = Math.max(220, Math.floor(Math.min(limitW, availH)));
+    this._avail = { availW, availH, limitW, wrW: wr.width, wrH: wr.height };
+    if (cssSize === this.size && Math.abs((this._dpr || 0) - (window.devicePixelRatio || 1)) < 1e-3) { this.redraw(); return; }
     this.size = cssSize;
+    this._dpr = window.devicePixelRatio || 1;
     this.dpr = Math.min(window.devicePixelRatio || 1, 3);
     this.canvas.width = Math.round(cssSize * this.dpr);
     this.canvas.height = Math.round(cssSize * this.dpr);
     this.canvas.style.width = cssSize + 'px';
     this.canvas.style.height = cssSize + 'px';
-    // 留白：距离边缘的比例
+    this.canvas.style.maxWidth = 'none';
+    this.canvas.style.maxHeight = 'none';
     this.pad = cssSize * 0.058;
     this.cell = (cssSize - this.pad * 2) / (SIZE - 1);
     this.redraw();

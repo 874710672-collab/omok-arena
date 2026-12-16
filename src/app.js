@@ -401,6 +401,10 @@ if (!state.settings.apiKey) {
 // 暴露调试
 window.__omok = { state, newGame, renderer };
 
+// 视口变化（旋转、Safari 工具栏收起、进入全屏）时重算棋盘尺寸
+window.addEventListener('resize', () => { if (renderer.resize) renderer.resize(); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (renderer.resize) renderer.resize(); });
+
 // 注册 Service Worker（离线可用；不缓存 API 请求）
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
