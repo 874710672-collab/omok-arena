@@ -1,0 +1,4 @@
+node_modules/
+.localtestkey
+.DS_Store
+*.log

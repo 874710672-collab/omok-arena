@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1220">
+<title>五子棋 · 对弈 DeepSeek</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark"></span>五子棋 <em>vs <span id="brand-ai">DeepSeek</span></em></div>
+    <div class="top-actions">
+      <button id="btn-settings" class="icon-btn" title="设置" aria-label="设置">⚙︎</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="board-wrap">
+      <div id="status" class="status"><span class="dot"></span><span id="status-text">准备开局</span></div>
+      <div id="board-container" class="board-container">
+        <canvas id="board" aria-label="五子棋棋盘"></canvas>
+      </div>
+      <div id="toast" class="toast" hidden></div>
+    </section>
+
+    <aside class="panel">
+      <div class="turn-card">
+        <div class="turn-row">
+          <div class="side you"><i class="stone black" id="you-stone"></i><span>你</span><b id="you-role">执黑</b></div>
+          <div class="vs">VS</div>
+          <div class="side ai"><i class="stone white" id="ai-stone"></i><span id="ai-name">DeepSeek</span><b id="ai-role">执白</b></div>
+        </div>
+        <div class="turn-hint" id="turn-hint">点击棋盘落子</div>
+      </div>
+
+      <div class="controls">
+        <button id="btn-new" class="btn primary">新对局</button>
+        <button id="btn-undo" class="btn">悔棋</button>
+        <button id="btn-swap" class="btn">交换先手</button>
+      </div>
+
+      <div class="stats">
+        <div><span>手数</span><b id="st-moves">0</b></div>
+        <div><span>AI 来源</span><b id="st-source">—</b></div>
+        <div><span>AI 用时</span><b id="st-ms">—</b></div>
+        <div><span>引擎深度</span><b id="st-depth">—</b></div>
+      </div>
+
+      <div class="info-card">
+        <h3>AI 决策日志</h3>
+        <div id="log" class="log"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="settings-modal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head"><h2>设置</h2><button id="btn-close-settings" class="icon-btn">✕</button></div>
+      <div class="field">
+        <label>API 服务</label>
+        <select id="in-provider"></select>
+      </div>
+      <div class="field">
+        <label>接口地址</label>
+        <input id="in-url" type="url" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label>模型</label>
+        <input id="in-model" list="model-list" autocomplete="off" spellcheck="false">
+        <datalist id="model-list"></datalist>
+      </div>
+      <div class="field">
+        <label>API Key <small id="key-hint">只保存在本机浏览器，不上传</small></label>
+        <input id="in-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>AI 思考深度</label>
+          <select id="in-think">
+            <option value="disabled">关闭（约 1 秒，推荐）</option>
+            <option value="low">低（较慢）</option>
+            <option value="high">高（可能数十秒）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>本地引擎兜底</label>
+          <select id="in-engine">
+            <option value="on">开启（防失误、保下限）</option>
+            <option value="strict">严格用 API 落点</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>超时（秒）</label>
+          <input id="in-timeout" type="number" min="5" max="300" value="60">
+        </div>
+        <div class="field">
+          <label>AI 名字显示</label>
+          <input id="in-name" type="text" placeholder="DeepSeek" autocomplete="off">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-test" class="btn">测试连接</button>
+        <button id="btn-save" class="btn primary">保存</button>
+      </div>
+      <div id="test-result" class="test-result"></div>
+    </div>
+  </div>
+</div>
+<script src="build/bundle.js"></script>
+</body>
+</html>
